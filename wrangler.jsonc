@@ -1,49 +1,40 @@
 /**
- * For more details on how to configure Wrangler, refer to:
- * https://developers.cloudflare.com/workers/wrangler/configuration/
- */
-/**
- * For more details on how to configure Wrangler, refer to:
- * https://developers.cloudflare.com/workers/wrangler/configuration/
+ * MasterAI Now — remote MCP server (separate Worker, separate deploy).
+ * Official docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+ *
+ * This Worker is intentionally independent from the masterainow.com site Worker.
+ * Do not add it to the website's wrangler.jsonc.
  */
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "masterai-mcp",
-	"main": "src/index.ts",
-	"compatibility_date": "2026-07-02",
-	"compatibility_flags": [
-		"nodejs_compat"
-	],
-	"observability": {
-		"enabled": true
-	},
-	"upload_source_maps": true
-	/**
-	 * Smart Placement
-	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
-	 */
-	// "placement": {  "mode": "smart" }
-	/**
-	 * Bindings
-	 * Bindings allow your Worker to interact with resources on the Cloudflare Developer Platform, including
-	 * databases, object storage, AI inference, real-time communication and more.
-	 * https://developers.cloudflare.com/workers/runtime-apis/bindings/
-	 */
-	/**
-	 * Environment Variables
-	 * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
-	 * Note: Use secrets to store sensitive data.
-	 * https://developers.cloudflare.com/workers/configuration/secrets/
-	 */
-	// "vars": {  "MY_VARIABLE": "production_value" }
-	/**
-	 * Static Assets
-	 * https://developers.cloudflare.com/workers/static-assets/binding/
-	 */
-	// "assets": {  "directory": "./public/",  "binding": "ASSETS" }
-	/**
-	 * Service Bindings (communicate between multiple Workers)
-	 * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings
-	 */
-	// "services": [  {   "binding": "MY_SERVICE",   "service": "my-service"  } ]
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "masterai-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "upload_source_maps": true,
+
+  /**
+   * Non-secret configuration. Secrets (SUPABASE_ANON_KEY, optional
+   * SUPABASE_READONLY_KEY) are set with `wrangler secret put` and are NEVER
+   * committed. Local development reads them from `.dev.vars` (git-ignored).
+   */
+  "vars": {
+    "PUBLIC_SITE_URL": "https://masterainow.com",
+    "MCP_ENVIRONMENT": "development",
+    "SUPABASE_URL": "https://hucwfqdvajcpkbjmmwjp.supabase.co",
+    "SUPABASE_CONTENT_SCHEMA": "public",
+    "SUPABASE_TABLE": "posts"
+  }
+
+  /**
+   * Custom domain — leave this COMMENTED OUT until the owner explicitly
+   * approves the production deploy (see docs/CLOUDFLARE_CUSTOM_DOMAIN.md).
+   * Uncommenting it makes `wrangler deploy` create the DNS record for
+   * mcp.masterainow.com automatically, which is a production change.
+   */
+  // "routes": [{ "pattern": "mcp.masterainow.com", "custom_domain": true }]
 }

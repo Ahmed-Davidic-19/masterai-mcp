@@ -1,0 +1,16 @@
+# Local-only secrets for `npm run dev` (Wrangler). Copy to .dev.vars — never commit it.
+# The MasterAI Now site reads public posts through the Supabase ANON key + RLS
+# (see supabase/migrations/20261021130000_blog_posts.sql). No service_role key is
+# needed or accepted by this server.
+SUPABASE_ANON_KEY="paste-the-anon-public-key-here"
+
+# Optional: a dedicated read-only role/key. When present it is used instead of the
+# anon key. See docs/SECURITY.md.
+# SUPABASE_READONLY_KEY=""
+
+# Optional tuning (defaults shown).
+# MCP_RATE_LIMIT_PER_MINUTE="60"
+# MCP_RATE_LIMIT_BURST="20"
+# MCP_SUPABASE_TIMEOUT_MS="4000"
+# MCP_SEARCH_CACHE_TTL_SECONDS="60"
+# MCP_CONTENT_CACHE_TTL_SECONDS="300"

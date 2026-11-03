@@ -174,3 +174,10 @@ dist
 .dev.vars*
 !.dev.vars.example
 !.env.example
+
+# Local secrets (Wrangler)
+.dev.vars
+
+# Build output
+dist/
+coverage/
