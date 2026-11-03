@@ -59,7 +59,28 @@ server already prefers that variable; no code change is needed.
 | Max MCP argument elements | 200 | `McpServer({ maxToolInputElements })` |
 | Supabase timeout | 4 s (`MCP_SUPABASE_TIMEOUT_MS`) | `AbortController` |
 | Max returned document | 40 000 chars with explicit truncation notice | `tools/shared.ts` |
+| OpenAI challenge token | Worker secret `OPENAI_APPS_CHALLENGE_TOKEN`, served verbatim as `text/plain`, `no-store`, never logged (only the binding name) | `src/well-known.ts` |
 | All other paths | 404 JSON | `src/index.ts` |
+
+### 4.1 OpenAI domain-verification route
+
+`GET /.well-known/openai-apps-challenge` returns the value of the Worker secret
+`OPENAI_APPS_CHALLENGE_TOKEN` as `text/plain; charset=utf-8` with `cache-control: no-store` and the
+token as the entire body (no JSON, quotes, newline or redirect). Decisions and why:
+
+* **Public, no auth.** OpenAI must fetch it anonymously; there is nothing else on that path.
+* **Not part of the MCP surface.** It is not a tool, not advertised in `tools/list`, and it cannot
+  reach the MCP handler.
+* **Answered before the runtime boots.** A Supabase/content misconfiguration cannot take
+  verification down.
+* **Exempt from the rate limiter.** Reviewers probe the URL repeatedly; throttling it would look
+  like a failed challenge. The body is a public string of 43 bytes, so there is nothing to abuse.
+* **Secret, never committed.** The token lives only in the Worker secret store — not in
+  `wrangler.jsonc`, not in `.dev.vars.example`, not in the repository, not in the submission ZIP.
+* **Never logged.** Only the binding *name* appears in logs (`challenge_token_missing` /
+  `challenge_token_invalid`); the value is never interpolated into a log line or an error body.
+* **Fail closed.** Missing secret → `404`; a value that is not a plausible token (URL-safe base64,
+  16–256 chars) → `500` with a generic message. Neither path echoes the value.
 
 ## 5. Rate limiting
 
@@ -69,9 +90,9 @@ Two layers, only one of which is enabled here:
   `CF-Connecting-IP` (falls back to `unknown`). Free, no bindings, stops a hot client or an agent loop
   from hammering Supabase. **Limitation:** Cloudflare runs many isolates, so a client distributed
   across colos effectively gets `isolates × burst`. It is a safety valve, not a global quota.
-* **Not enabled — Cloudflare WAF rate-limiting rule** (dashboard, free tier includes a small number):
-  match `http.host eq "mcp.masterainow.com" and starts_with(http.request.uri.path, "/mcp")`, e.g.
-  120 requests/minute per IP. This gives globally consistent enforcement without a paid binding.
+* **Not enabled — Cloudflare WAF rate-limiting rule** (dashboard, needs a zone): only applicable if a
+  custom domain is attached. The current production host is `*.workers.dev`, which is not a zone and
+  cannot have zone WAF rules; tune `MCP_RATE_LIMIT_PER_MINUTE` / `MCP_RATE_LIMIT_BURST` instead.
 * **Deliberately not used — Durable Objects.** A globally exact limiter would require a paid binding;
   introducing one without the owner approval contradicts the brief. Documented here instead.
 

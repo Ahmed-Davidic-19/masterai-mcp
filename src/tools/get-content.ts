@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { CONTENT_TYPES, LIMITS, isValidIdentifier, resolveLocale } from '../security/validation';
+import {
+  CONTENT_TYPE_DESCRIPTION,
+  LANGUAGE_DESCRIPTION,
+  LANGUAGE_TAG_MAX,
+  LIMITS,
+  isValidIdentifier,
+  resolveLocale,
+  TOOL_CONTENT_TYPES,
+} from '../security/validation';
 import { invalid, notFound } from '../security/safe-errors';
 import type { ContentType } from '../content/types';
 import {
@@ -26,19 +34,23 @@ export const getContentInput = z.object({
     .string()
     .max(LIMITS.identifier)
     .optional()
-    .describe('Stable id from search_content, e.g. "stage:2" or "question:training-vs-inference".'),
+    .describe(
+      'Stable id returned by search_content, e.g. "stage:2", "question:training-vs-inference" or "post:<uuid>". Provide this or `slug` (not neither).',
+    ),
   slug: z
     .string()
     .max(LIMITS.identifier)
     .optional()
     .describe(
-      'URL slug, e.g. "linear-regression" (stage), "what-is-a-loss-function" (lesson), "token-counter" (tool).',
+      'URL slug, e.g. "linear-regression" (stage), "what-is-a-loss-function" (lesson) or "token-counter" (tool). Ignored when `id` is set.',
     ),
-  language: z.string().max(8).optional().describe('Locale code; defaults to en.'),
+  language: z.string().max(LANGUAGE_TAG_MAX).optional().describe(LANGUAGE_DESCRIPTION),
   type: z
-    .enum(CONTENT_TYPES as unknown as [string, ...string[]])
+    .enum(TOOL_CONTENT_TYPES as unknown as [string, ...string[]])
     .optional()
-    .describe('Narrows a slug lookup when two content types share a slug.'),
+    .describe(
+      `Narrows a slug lookup when two content types share a slug: ${CONTENT_TYPE_DESCRIPTION}.`,
+    ),
 });
 
 export type GetContentInput = z.infer<typeof getContentInput>;

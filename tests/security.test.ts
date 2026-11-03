@@ -12,7 +12,7 @@ import {
   resolveLocale,
 } from '../src/security/validation';
 import { RateLimiter, clientKey } from '../src/security/rate-limit';
-import { log } from '../src/utils/logger';
+import { log, safeErrorMessage } from '../src/utils/logger';
 
 function jwt(payload: Record<string, unknown>): string {
   const encode = (value: unknown): string =>
@@ -127,11 +127,17 @@ describe('rate limiting', () => {
   });
 
   it('identifies clients by Cloudflare header', () => {
-    const request = new Request('https://mcp.masterainow.com/mcp', {
+    const request = new Request('https://masterai-mcp.eternalgamedevs.workers.dev/mcp', {
       headers: { 'cf-connecting-ip': '203.0.113.9' },
     });
     expect(clientKey(request)).toBe('203.0.113.9');
     expect(clientKey(new Request('https://x.test/mcp'))).toBe('unknown');
+
+    // Client-supplied proxy headers must not create a fresh rate-limit bucket.
+    const spoofed = new Request('https://x.test/mcp', {
+      headers: { 'x-forwarded-for': '198.51.100.1', 'x-real-ip': '198.51.100.2' },
+    });
+    expect(clientKey(spoofed)).toBe('unknown');
   });
 });
 
@@ -145,5 +151,13 @@ describe('logging', () => {
     expect(line).toContain('https://masterainow.com');
     expect(line).not.toContain('secret-value');
     expect(line).toContain('[redacted]');
+  });
+
+  it('keeps URLs and stack traces out of error log summaries', () => {
+    expect(safeErrorMessage(new Error('GET https://db.test/rest?apikey=secret failed'))).toBe(
+      'GET [url] failed',
+    );
+    expect(safeErrorMessage(new Error('x'.repeat(1000))).length).toBe(300);
+    expect(safeErrorMessage('not an error')).toBe('unknown');
   });
 });

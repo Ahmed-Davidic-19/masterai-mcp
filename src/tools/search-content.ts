@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { CONTENT_TYPES, LIMITS, normaliseQuery, resolveLocale } from '../security/validation';
+import {
+  CONTENT_TYPE_DESCRIPTION,
+  LANGUAGE_DESCRIPTION,
+  LANGUAGE_TAG_MAX,
+  LIMITS,
+  normaliseQuery,
+  resolveLocale,
+  TOOL_CONTENT_TYPES,
+} from '../security/validation';
 import type { ContentType } from '../content/types';
 import {
   capText,
@@ -27,28 +35,34 @@ export const searchContentInput = z.object({
     .max(LIMITS.query)
     .optional()
     .describe(
-      'Keywords, e.g. "bpe tokenization", "self-attention", "kv cache", "rlhf". Empty returns a browse list ordered curriculum-first.',
+      'Keywords, e.g. "bpe tokenization", "self-attention", "kv cache", "rlhf" (max 200 characters). Omit or pass an empty string to browse the catalogue in curriculum-first order.',
     ),
-  language: z
-    .string()
-    .max(8)
-    .optional()
-    .describe('Locale code: en, zh, hi, es, fr, ar, tr, de. Defaults to en.'),
+  language: z.string().max(LANGUAGE_TAG_MAX).optional().describe(LANGUAGE_DESCRIPTION),
   type: z
-    .enum(CONTENT_TYPES as unknown as [string, ...string[]])
+    .enum(TOOL_CONTENT_TYPES as unknown as [string, ...string[]])
     .optional()
-    .describe('stage | lesson | article | tool | simulation'),
+    .describe(`Restrict results to one content type: ${CONTENT_TYPE_DESCRIPTION}.`),
   category: z
     .string()
     .max(64)
     .optional()
-    .describe('e.g. "llms", "machine-learning", "LLM Internals", "free-tools"'),
-  limit: z.number().int().min(1).max(LIMITS.maxPage).optional().describe('Page size, max 25. Default 8.'),
+    .describe(
+      'Optional category filter, e.g. "llms", "machine-learning", "LLM Internals", "free-tools". Must match a category the content actually uses.',
+    ),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(LIMITS.maxPage)
+    .optional()
+    .describe('Page size, 1-25. Defaults to 8.'),
   cursor: z
     .string()
     .max(LIMITS.cursor)
     .optional()
-    .describe('Opaque cursor from a previous search_content call.'),
+    .describe(
+      'Opaque cursor from a previous search_content response. Reuse it only with the same query, language, type and category.',
+    ),
 });
 
 export type SearchContentInput = z.infer<typeof searchContentInput>;

@@ -21,6 +21,13 @@ export interface AppEnv {
   SUPABASE_READONLY_KEY?: string;
   SUPABASE_CONTENT_SCHEMA?: string;
   SUPABASE_TABLE?: string;
+  /**
+   * OpenAI domain-verification token, served verbatim at
+   * `/.well-known/openai-apps-challenge`. A Worker **secret**, set with
+   * `wrangler secret put OPENAI_APPS_CHALLENGE_TOKEN`; never committed and never
+   * logged. Unset means the route answers 404 instead of inventing a value.
+   */
+  OPENAI_APPS_CHALLENGE_TOKEN?: string;
   MCP_RATE_LIMIT_PER_MINUTE?: string;
   MCP_RATE_LIMIT_BURST?: string;
   MCP_SUPABASE_TIMEOUT_MS?: string;

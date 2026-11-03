@@ -33,6 +33,12 @@ const ok = (msg) => notes.push(`[ok   ] ${msg}`);
 const isHttps = (v) => typeof v === 'string' && v.startsWith('https://');
 const hex = (v) => typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v);
 
+/** The one approved production MCP endpoint for this submission. */
+const EXPECTED_MCP_URL = 'https://masterai-mcp.eternalgamedevs.workers.dev/mcp';
+const STALE_ENDPOINT = /mcp\.masterainow\.com/i;
+/** Listing copy must stay neutral: no offers, tiers or promotions. */
+const COMMERCIAL_COPY = /\b(premium|subscription|subscribe|discount|promo(tion)?|sale|upgrade|pricing|paid plan)\b/i;
+
 const readJson = (rel) => {
   const p = join(dir, rel);
   if (!existsSync(p)) {
@@ -160,6 +166,20 @@ checkText('shortDescription', 30);
 checkText('longDescription', 4000, true, false);
 checkText('developerName', 80);
 checkText('category', 60);
+
+// The directory listing must stay educational and free of offers or promotions.
+for (const [label, value] of [
+  ['plugin.description', plugin?.description],
+  ['interface.displayName', ui.displayName],
+  ['interface.shortDescription', ui.shortDescription],
+  ['interface.longDescription', ui.longDescription],
+  ['interface.commerce_description', ext?.review?.commerce_description],
+]) {
+  if (typeof value === 'string' && COMMERCIAL_COPY.test(value)) {
+    err('commercial_language', `${label} contains promotional or pricing language`);
+  }
+}
+ok('listing copy contains no pricing or promotion language');
 
 if (ui.category && !CATEGORIES.includes(ui.category)) {
   err('plugin_category_unknown', `interface.category must be one of: ${CATEGORIES.join(', ')}`);
@@ -355,6 +375,11 @@ if (mcp) {
       }
       if (typeof s.url !== 'string' || !s.url.startsWith('https://')) {
         err('mcp_url', `mcpServers.${name}.url must be a public HTTPS endpoint`);
+      } else if (s.url !== EXPECTED_MCP_URL) {
+        err(
+          'mcp_url_wrong_endpoint',
+          `mcpServers.${name}.url must be exactly ${EXPECTED_MCP_URL}, found ${s.url}`,
+        );
       }
       if (s.headers && Object.keys(s.headers).length > 0) {
         err('mcp_headers_not_allowed', 'public submission rejects non-empty server headers');
@@ -443,6 +468,9 @@ for (const file of files) {
   const e = extname(file).toLowerCase();
   if (!['.json', '.md', '.txt', '.yaml', '.yml'].includes(e)) continue;
   const raw = readFileSync(file, 'utf8');
+  if (STALE_ENDPOINT.test(raw)) {
+    err('stale_endpoint', `${file}: references the retired mcp.masterainow.com endpoint`);
+  }
   for (const [re, label] of SECRET_PATTERNS) {
     const m = raw.match(re);
     if (m) err('secret_detected', `${file}: possible ${label} ("${m[0].slice(0, 12)}...")`);

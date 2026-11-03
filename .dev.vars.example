@@ -14,3 +14,9 @@ SUPABASE_ANON_KEY="paste-the-anon-public-key-here"
 # MCP_SUPABASE_TIMEOUT_MS="4000"
 # MCP_SEARCH_CACHE_TTL_SECONDS="60"
 # MCP_CONTENT_CACHE_TTL_SECONDS="300"
+
+# OpenAI domain verification. The token is issued by the OpenAI submission portal and
+# is served verbatim at /.well-known/openai-apps-challenge. In production it is a
+# Worker secret (`wrangler secret put OPENAI_APPS_CHALLENGE_TOKEN`); uncomment the
+# line below only in your local, git-ignored .dev.vars to test the route locally.
+# OPENAI_APPS_CHALLENGE_TOKEN="paste-the-portal-token-here"

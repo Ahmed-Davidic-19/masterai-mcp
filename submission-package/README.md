@@ -2,7 +2,9 @@
 
 This folder is the **distribution package** for the MasterAI Now plugin. It does not
 contain, duplicate or replace the MCP server. The server already deployed at
-`https://masterai-mcp.eternalgamedevs.workers.dev` is used as-is.
+`https://masterai-mcp.eternalgamedevs.workers.dev` is used as-is. Tool descriptions and
+server instructions live in the Worker source (`src/`); this audit improved them, but they take
+effect on the live endpoint only after the owner deploys the Worker.
 
 | Item | Value |
 | --- | --- |
@@ -14,7 +16,7 @@ contain, duplicate or replace the MCP server. The server already deployed at
 | Authentication | None required (public content) |
 | Package format | Agent Plugins 1.0.0 (`plugin.json` + `mcp.json`) |
 | Package version | 1.0.0 |
-| ZIP | `masterai-now-chatgpt-plugin.zip` |
+| ZIP | `dist/masterai-now-chatgpt-submission.zip` |
 
 ## Does the official format support a remote MCP server?
 
@@ -48,8 +50,7 @@ current format has none: the tool surface is served by the MCP endpoint itself.
 
 ```text
 submission-package/
-├── masterai-now-chatgpt-plugin.zip     the file you upload (plugin at archive root)
-├── plugin/                             the exact contents of that ZIP
+├── plugin/                             the exact contents of the ZIP
 │   ├── plugin.json                     portable manifest + extensions.com.openai
 │   ├── mcp.json                        the remote MCP server declaration
 │   ├── skills/
@@ -62,10 +63,14 @@ submission-package/
 │       └── logo-light.png              1200x400   transparent, for light surfaces
 ├── scripts/
 │   ├── generate_assets.py              regenerates every PNG (Pillow)
+│   ├── package_submission.sh           builds dist/masterai-now-chatgpt-submission.zip
 │   └── validate_package.mjs            dependency-free package validator
 ├── README.md                           this file
 └── VALIDATION.md                       verified vs. unresolved requirements
 ```
+
+The built archive is written to the repository root:
+`dist/masterai-now-chatgpt-submission.zip`.
 
 The ZIP has **no wrapper directory**: `plugin.json`, `mcp.json`, `skills/` and
 `assets/` sit at the archive root, which is what `plugin_root_ambiguous` and
@@ -83,16 +88,16 @@ lockups are shipped for marketing and site use. Do not repoint `logo` at
 ## Build and validate
 
 ```bash
-# 1. regenerate the PNG assets (needs Python 3 + Pillow)
-python3 scripts/generate_assets.py
+# from the repository root: builds dist/masterai-now-chatgpt-submission.zip,
+# extracts it to a temp directory and validates the exact upload payload.
+npm run package:submission
+```
 
-# 2. rebuild the ZIP from plugin/ (no hidden files, contents at archive root)
-rm -f masterai-now-chatgpt-plugin.zip
-(cd plugin && zip -r -X ../masterai-now-chatgpt-plugin.zip . -x '.*' -x '*/.*')
+The packaging script is `submission-package/scripts/package_submission.sh` and the validator is
+`submission-package/scripts/validate_package.mjs`. To regenerate the PNG assets first:
 
-# 3. validate the real upload payload, not just the source folder
-rm -rf /tmp/pkgcheck && unzip -q masterai-now-chatgpt-plugin.zip -d /tmp/pkgcheck
-node scripts/validate_package.mjs /tmp/pkgcheck
+```bash
+python3 submission-package/scripts/generate_assets.py   # needs Python 3 + Pillow
 ```
 
 The validator exits non-zero while any blocking requirement is unmet. See
@@ -105,7 +110,7 @@ The validator exits non-zero while any blocking requirement is unmet. See
    verified identity, not from `developerName` in the manifest. Every submission must come from
    a verified individual or organisation.
 2. **Create the draft.** Open <https://platform.openai.com/plugins> -> *Upload new or existing
-   plugin* -> choose the verified developer identity -> upload `masterai-now-chatgpt-plugin.zip`.
+   plugin* -> choose the verified developer identity -> upload `dist/masterai-now-chatgpt-submission.zip`.
 3. **Fix metadata findings.** *Metadata & Skills* shows the package version and any issues.
    Use *Copy issues*, correct `plugin.json`, rebuild the ZIP, and re-upload.
 4. **Connect the MCP server.** *MCPs* -> select `masterai-now` -> *Connect*. Confirm the URL
@@ -136,20 +141,25 @@ central spine and page rules. It is not derived from OpenAI or ChatGPT marks.
 
 ## What must not change
 
-- Do not edit, redeploy or rename the `masterai-mcp` Worker for this submission. The endpoint is
-  live and already verified.
+- Do not redeploy or rename the `masterai-mcp` Worker as part of the packaging step. The endpoint is
+  live and verified; packaging only rebuilds the archive.
 - Do not add `.app.json`, `apps`, lifecycle hooks or `screenshots` to the package: uploads reject
   or exclude them, and hooks make a plugin ineligible for the public directory.
 - Do not put credentials, bearer tokens or reviewer instructions in the ZIP.
+- Do not change the `mcp.json` URL away from
+  `https://masterai-mcp.eternalgamedevs.workers.dev/mcp`: the bare origin is not the MCP endpoint
+  (it serves the JSON service descriptor), so removing `/mcp` would break the connection.
 
 ## Known blockers before submitting
 
-Two items need the owner, not the package (details and fixes in
+One item needs the owner, not the package (details and fixes in
 [VALIDATION.md](VALIDATION.md#3-requirement-status)):
 
 1. `review.demo_recording_url` - a reviewer-accessible walkthrough video does not exist yet.
-2. Domain verification - the Worker does not yet serve
-   `/.well-known/openai-apps-challenge` (it currently returns 404).
 
-Resolved: `interface.supportURL` is now `https://masterainow.com/contact` (HTTP 200).
+Resolved: `interface.supportURL` is now `https://masterainow.com/contact` (HTTP 200), and OpenAI
+domain verification is live - the existing Worker serves the portal token at
+`https://masterai-mcp.eternalgamedevs.workers.dev/.well-known/openai-apps-challenge`
+(`200`, `text/plain`, exact body) from the `OPENAI_APPS_CHALLENGE_TOKEN` Worker secret, which is
+never committed and never included in this package.
 

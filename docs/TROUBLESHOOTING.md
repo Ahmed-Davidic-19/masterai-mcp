@@ -10,8 +10,9 @@ The MCP handler validates the `Host` header against a hostname allow-list. The S
 `localhost`, `127.0.0.1`, `[::1]` and the Worker's own `*.workers.dev` host.
 
 * Local: connect to `http://localhost:8788/mcp`.
-* Production: custom domains are not host-checked, so this should never appear on
-  `mcp.masterainow.com`. If it does, someone pinned `allowedHostnames` in `src/index.ts` — remove it.
+* Production: the live host is the Worker's own `*.workers.dev` hostname, which the SDK allow-list
+  covers. If an `Invalid Host` appears there, someone pinned `allowedHostnames` in `src/index.ts` —
+  remove it.
 
 ### `404` on `/mcp`
 
@@ -25,7 +26,7 @@ Some HTTP clients omit `Host` for hand-built requests. Use a real URL (`curl htt
 
 ### Client connects but shows zero tools
 
-1. `curl -s -X POST https://mcp.masterainow.com/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`
+1. `curl -s -X POST https://masterai-mcp.eternalgamedevs.workers.dev/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`
 2. If that returns eight tools, the client cached a failed handshake — remove and re-add the connector.
 3. If it returns an auth challenge, something in front of the Worker (Cloudflare Access) is
    intercepting. Remove it; this endpoint must stay public.
@@ -48,7 +49,7 @@ That is correct Streamable HTTP behaviour. Read the `data: ` line:
 
 ### Every result says `source: "static"` (no Guides)
 
-1. `curl -s https://mcp.masterainow.com/health | jq .supabase`
+1. `curl -s https://masterai-mcp.eternalgamedevs.workers.dev/health | jq .supabase`
    * `configured: false` → the secret is missing or was refused (service_role). Fix the secret.
    * `configured: true` → check the log for `supabase_degraded` `kind`:
      * `timeout` — the project is paused or slow (free projects pause after ~1 week idle).
@@ -155,8 +156,9 @@ single isolate noticing.
 ### Traffic spike or scraping
 
 1. `npx wrangler tail masterai-mcp --format json | jq 'select(.event=="rate_limited")'`
-2. Add a WAF rate-limiting rule (Security -> WAF -> Rate limiting rules) for
-   `http.host eq "mcp.masterainow.com" and starts_with(http.request.uri.path, "/mcp")`.
+2. Add a WAF rate-limiting rule (Security -> WAF -> Rate limiting rules) only if a custom domain is
+   attached later; a `workers.dev` hostname is not a Cloudflare zone and cannot have zone WAF rules.
+   For the current endpoint, tune `MCP_RATE_LIMIT_PER_MINUTE` / `MCP_RATE_LIMIT_BURST` instead.
 3. Do not enable Bot Fight Mode for an API; it breaks legitimate server-to-server clients.
 
 ## Deployment

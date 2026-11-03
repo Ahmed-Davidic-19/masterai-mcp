@@ -9,7 +9,7 @@ deployment. It does not modify, depend on, or deploy with the Next.js website.
 
 | | |
 | --- | --- |
-| MCP endpoint | `https://mcp.masterainow.com/mcp` (after you deploy — see `docs/DEPLOYMENT.md`) |
+| MCP endpoint | `https://masterai-mcp.eternalgamedevs.workers.dev/mcp` (live) |
 | Local endpoint | `http://localhost:8788/mcp` |
 | Transport | Streamable HTTP (stateless). SSE transport is not used. |
 | Auth | None: the endpoint serves **public** educational content only |
@@ -45,6 +45,7 @@ Cloudflare Worker  src/index.ts
   |     |-- StaticContentRepository  --> bundled index (no network)
   |     `-- SupabaseContentRepository --> PostgREST + anon key + RLS (timeout, cached 60s/300s)
   `-- /health, /  (JSON diagnostics, no secrets)
+  `-- /.well-known/openai-apps-challenge  (OpenAI domain verification, plain text)
 ```
 
 Full detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
@@ -134,7 +135,7 @@ More commands: [`docs/LOCAL_DEVELOPMENT.md`](docs/LOCAL_DEVELOPMENT.md).
 | `npm run index:content:check` | Fail if the committed index is stale (CI gate) |
 | `npm run typecheck` | `tsc --noEmit` (strict) |
 | `npm run lint` | `oxlint src tests scripts` |
-| `npm test` | Vitest: 85 unit + protocol tests, no credentials required |
+| `npm test` | Vitest: 86 unit + protocol tests, no credentials required |
 | `npm run test:coverage` | Same, with V8 coverage (≈95% statements) |
 | `npm run build` | stale-index check + typecheck + `wrangler deploy --dry-run` (bundle check, no upload) |
 | `npm run build:worker` | Same bundle check, skipping the index check (CI without the website checkout) |
@@ -159,7 +160,7 @@ All tools are annotated `readOnlyHint: true`, `openWorldHint: false`.
 ## Testing
 
 ```bash
-npm test                     # 85 tests, ~0.7 s, no network
+npm test                     # 86 tests, ~0.7 s, no network
 npm run test:coverage
 npm run typecheck && npm run lint
 ```
@@ -182,13 +183,13 @@ npm run build            # typecheck + dry-run bundle
 npm run deploy           # uploads the Worker
 ```
 
-Then attach `mcp.masterainow.com` as a Custom Domain.
-Step-by-step with the exact DNS/SSL/verification and rollback procedure:
+The Worker is production-ready on its `workers.dev` URL (`https://masterai-mcp.eternalgamedevs.workers.dev`).
+Attaching `mcp.masterainow.com` is an **optional, not-yet-executed** future change; the runbook is in
 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and
 [`docs/CLOUDFLARE_CUSTOM_DOMAIN.md`](docs/CLOUDFLARE_CUSTOM_DOMAIN.md).
 
-The `routes` entry for the custom domain is **commented out** in `wrangler.jsonc` on purpose:
-uncommenting it makes `wrangler deploy` create the DNS record, which is a production change.
+The `routes` entry for a custom domain is **commented out** in `wrangler.jsonc` on purpose:
+uncommenting it makes `wrangler deploy` create a DNS record, which is a production change.
 
 ## Connect from ChatGPT
 
@@ -220,7 +221,7 @@ Full model and threat notes: [`docs/SECURITY.md`](docs/SECURITY.md).
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Credentials, RLS, rate limiting, error handling, threat model, what is *not* protected |
 | [`docs/LOCAL_DEVELOPMENT.md`](docs/LOCAL_DEVELOPMENT.md) | Setup, Inspector, exact curl commands, troubleshooting locally |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Cloudflare deploy runbook incl. secrets, verification, rollback |
-| [`docs/CLOUDFLARE_CUSTOM_DOMAIN.md`](docs/CLOUDFLARE_CUSTOM_DOMAIN.md) | `mcp.masterainow.com`: DNS, SSL, verification |
+| [`docs/CLOUDFLARE_CUSTOM_DOMAIN.md`](docs/CLOUDFLARE_CUSTOM_DOMAIN.md) | Optional (not in use): custom-domain DNS, SSL, verification |
 | [`docs/CHATGPT_INTEGRATION.md`](docs/CHATGPT_INTEGRATION.md) | Connecting, testing, submitting, and what approval actually requires |
 | [`docs/TESTING.md`](docs/TESTING.md) | Test matrix, mocking strategy, coverage, integration tests |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Monitoring, logs, content refresh, dependency and schema changes |
@@ -232,7 +233,8 @@ Full model and threat notes: [`docs/SECURITY.md`](docs/SECURITY.md).
 
 ```
 src/
-  index.ts                     Worker entry: /mcp, /, /health, rate limit, body cap
+  index.ts                     Worker entry: /mcp, /, /health, WKD challenge, rate limit, body cap
+  well-known.ts                OpenAI domain-verification token (secret-backed, plain text)
   server.ts                    MCP server + tool registration + error guard
   config/environment.ts        Env parsing, allow-lists, service_role refusal, limits
   content/

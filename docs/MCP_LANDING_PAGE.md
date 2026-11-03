@@ -53,14 +53,14 @@ The server is **read-only**, **free**, and needs **no account**.
 
 ### Connect it
 
-**Endpoint:** `https://mcp.masterainow.com/mcp` (Streamable HTTP, no authentication)
+**Endpoint:** `https://masterai-mcp.eternalgamedevs.workers.dev/mcp` (Streamable HTTP, no authentication)
 
 * **ChatGPT** — add a connector/custom MCP server with that URL where your plan exposes MCP
   connections. Availability of that surface depends on your OpenAI plan; nothing on this page
   guarantees a listing in any directory.
 * **MCP Inspector** — `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL as above.
 * **Claude Desktop** — via the `mcp-remote` proxy:
-  `npx mcp-remote https://mcp.masterainow.com/mcp`.
+  `npx mcp-remote https://masterai-mcp.eternalgamedevs.workers.dev/mcp`.
 * **OpenAI Responses API** — pass the endpoint as the MCP `server_url` in a `type: "mcp"` tool.
 
 ### What it will not do

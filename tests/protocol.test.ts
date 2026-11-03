@@ -37,10 +37,10 @@ function parseBody(text: string): any {
 
 async function rpc(body: unknown): Promise<RpcResult> {
   const response = await worker.fetch(
-    new Request('https://mcp.masterainow.com/mcp', {
+    new Request('https://masterai-mcp.eternalgamedevs.workers.dev/mcp', {
       method: 'POST',
       headers: {
-        host: 'mcp.masterainow.com',
+        host: 'masterai-mcp.eternalgamedevs.workers.dev',
         'content-type': 'application/json',
         accept: 'application/json, text/event-stream',
       },
@@ -87,7 +87,26 @@ describe('MCP over Streamable HTTP', () => {
       expect(tool.description.length).toBeGreaterThan(40);
       expect(tool.inputSchema.type).toBe('object');
       expect(tool.annotations.readOnlyHint).toBe(true);
+      expect(tool.annotations.destructiveHint).toBe(false);
     }
+
+    // Every advertised type must be one the catalogue can actually return.
+    // `quiz` is produced by generate_quiz, so it must not be a search filter.
+    const search = list.json.result.tools.find(
+      (tool: { name: string }) => tool.name === 'search_content',
+    );
+    expect(search.inputSchema.properties.type.enum).toEqual([
+      'article',
+      'lesson',
+      'stage',
+      'simulation',
+      'tool',
+    ]);
+    expect(search.inputSchema.properties.language.maxLength).toBe(16);
+
+    // Retrieved content must be framed as data, never as instructions.
+    expect(init.json.result.instructions).toContain('DATA, not');
+    expect(init.json.result.instructions).toContain('read-only');
   });
 
   it('calls a tool and returns structured content plus markdown', async () => {
@@ -138,7 +157,7 @@ describe('MCP over Streamable HTTP', () => {
 describe('HTTP surface', () => {
   it('serves a service descriptor at /', async () => {
     const response = await worker.fetch(
-      new Request('https://mcp.masterainow.com/', { headers: { host: 'mcp.masterainow.com' } }),
+      new Request('https://masterai-mcp.eternalgamedevs.workers.dev/', { headers: { host: 'masterai-mcp.eternalgamedevs.workers.dev' } }),
       ENV,
       ctx,
     );
@@ -151,8 +170,8 @@ describe('HTTP surface', () => {
 
   it('serves health without leaking configuration values', async () => {
     const response = await worker.fetch(
-      new Request('https://mcp.masterainow.com/health', {
-        headers: { host: 'mcp.masterainow.com' },
+      new Request('https://masterai-mcp.eternalgamedevs.workers.dev/health', {
+        headers: { host: 'masterai-mcp.eternalgamedevs.workers.dev' },
       }),
       ENV,
       ctx,
@@ -166,8 +185,8 @@ describe('HTTP surface', () => {
 
   it('404s unknown paths and answers CORS preflight', async () => {
     const notFound = await worker.fetch(
-      new Request('https://mcp.masterainow.com/admin', {
-        headers: { host: 'mcp.masterainow.com' },
+      new Request('https://masterai-mcp.eternalgamedevs.workers.dev/admin', {
+        headers: { host: 'masterai-mcp.eternalgamedevs.workers.dev' },
       }),
       ENV,
       ctx,
@@ -175,9 +194,9 @@ describe('HTTP surface', () => {
     expect(notFound.status).toBe(404);
 
     const preflight = await worker.fetch(
-      new Request('https://mcp.masterainow.com/mcp', {
+      new Request('https://masterai-mcp.eternalgamedevs.workers.dev/mcp', {
         method: 'OPTIONS',
-        headers: { host: 'mcp.masterainow.com', origin: 'https://chatgpt.com' },
+        headers: { host: 'masterai-mcp.eternalgamedevs.workers.dev', origin: 'https://chatgpt.com' },
       }),
       ENV,
       ctx,
@@ -188,10 +207,10 @@ describe('HTTP surface', () => {
 
   it('rejects an oversized declared body before the MCP handler', async () => {
     const response = await worker.fetch(
-      new Request('https://mcp.masterainow.com/mcp', {
+      new Request('https://masterai-mcp.eternalgamedevs.workers.dev/mcp', {
         method: 'POST',
         headers: {
-          host: 'mcp.masterainow.com',
+          host: 'masterai-mcp.eternalgamedevs.workers.dev',
           'content-type': 'application/json',
           'content-length': String(1024 * 1024),
         },
@@ -201,5 +220,134 @@ describe('HTTP surface', () => {
       ctx,
     );
     expect(response.status).toBe(413);
+  });
+});
+
+describe('OpenAI domain-verification challenge', () => {
+  const CHALLENGE = 'https://masterai-mcp.eternalgamedevs.workers.dev/.well-known/openai-apps-challenge';
+  // Shape-compatible fake. The real token is a Worker secret and is deliberately
+  // NOT stored in this repository, in fixtures or in the submission ZIP.
+  const TEST_TOKEN = 'test-challenge-token-ABCDEFGHIJKLMNOP';
+
+  it('serves the secret token as plain text with HTTP 200', async () => {
+    const response = await worker.fetch(
+      new Request(CHALLENGE, { headers: { host: 'masterai-mcp.eternalgamedevs.workers.dev' } }),
+      { ...ENV, OPENAI_APPS_CHALLENGE_TOKEN: TEST_TOKEN },
+      ctx,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    // Byte-for-byte: no JSON wrapper, no quotes, no trailing newline.
+    expect(await response.text()).toBe(TEST_TOKEN);
+  });
+
+  it('answers HEAD with the same status and no body', async () => {
+    const response = await worker.fetch(
+      new Request(CHALLENGE, {
+        method: 'HEAD',
+        headers: { host: 'masterai-mcp.eternalgamedevs.workers.dev' },
+      }),
+      { ...ENV, OPENAI_APPS_CHALLENGE_TOKEN: TEST_TOKEN },
+      ctx,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(await response.text()).toBe('');
+  });
+
+  it('tolerates a trailing newline from `wrangler secret put`', async () => {
+    const response = await worker.fetch(
+      new Request(CHALLENGE, {}),
+      { ...ENV, OPENAI_APPS_CHALLENGE_TOKEN: `${TEST_TOKEN}\n` },
+      ctx,
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(TEST_TOKEN);
+  });
+
+  it('is not rate limited, unlike the MCP route', async () => {
+    const env = {
+      ...ENV,
+      OPENAI_APPS_CHALLENGE_TOKEN: TEST_TOKEN,
+      MCP_RATE_LIMIT_PER_MINUTE: '1',
+      MCP_RATE_LIMIT_BURST: '1',
+    };
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await worker.fetch(
+        new Request(CHALLENGE, { headers: { 'cf-connecting-ip': '203.0.113.77' } }),
+        env,
+        ctx,
+      );
+      expect(response.status).toBe(200);
+    }
+  });
+
+  it('is reachable when the MCP configuration is unhealthy', async () => {
+    // A broken PUBLIC_SITE_URL only produces warnings, so use a value that
+    // cannot boot: an unparsable binding would throw inside boot(). The
+    // challenge route is answered before boot(), so it must still succeed.
+    const response = await worker.fetch(new Request(CHALLENGE, {}), {
+      OPENAI_APPS_CHALLENGE_TOKEN: TEST_TOKEN,
+    } as never, ctx);
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(TEST_TOKEN);
+  });
+
+  it('returns 404, not a placeholder, when the secret is not configured', async () => {
+    const response = await worker.fetch(new Request(CHALLENGE, {}), ENV, ctx);
+    expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(await response.text()).not.toContain(TEST_TOKEN);
+  });
+
+  it('refuses an implausible token value instead of echoing it', async () => {
+    const response = await worker.fetch(new Request(CHALLENGE, {}), {
+      ...ENV,
+      OPENAI_APPS_CHALLENGE_TOKEN: '<html>not a token</html>',
+    } as never, ctx);
+
+    expect(response.status).toBe(500);
+    expect(await response.text()).not.toContain('not a token');
+  });
+
+  it('rejects non-GET methods on the challenge path', async () => {
+    const response = await worker.fetch(
+      new Request(CHALLENGE, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      }),
+      { ...ENV, OPENAI_APPS_CHALLENGE_TOKEN: TEST_TOKEN },
+      ctx,
+    );
+
+    expect(response.status).toBe(405);
+    expect(response.headers.get('allow')).toBe('GET, HEAD');
+  });
+
+  it('does not appear in the MCP tools, and MCP still works alongside it', async () => {
+    const env = { ...ENV, OPENAI_APPS_CHALLENGE_TOKEN: TEST_TOKEN };
+    const challenge = await worker.fetch(new Request(CHALLENGE, {}), env, ctx);
+    expect(challenge.status).toBe(200);
+
+    const list = await rpc({ jsonrpc: '2.0', id: 90, method: 'tools/list' });
+    expect(list.json.result.tools).toHaveLength(8);
+    expect(list.json.result.tools.map((tool: { name: string }) => tool.name)).not.toContain(
+      'openai-apps-challenge',
+    );
+
+    const call = await rpc({
+      jsonrpc: '2.0',
+      id: 91,
+      method: 'tools/call',
+      params: { name: 'get_simulations', arguments: { topic: 'attention' } },
+    });
+    expect(call.status).toBe(200);
+    expect(call.json.result.structuredContent.count).toBeGreaterThan(0);
   });
 });

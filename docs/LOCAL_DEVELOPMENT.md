@@ -165,7 +165,7 @@ Expect `"configured": false`, `degraded: true`, static results still present, an
 ```bash
 npm run typecheck      # tsc --noEmit (strict)
 npm run lint           # oxlint
-npm test               # 85 tests, no credentials needed
+npm test               # 86 tests, no credentials needed
 npm run test:coverage  # ~95% statements
 npm run build          # stale-index check + typecheck + wrangler dry run
 ```

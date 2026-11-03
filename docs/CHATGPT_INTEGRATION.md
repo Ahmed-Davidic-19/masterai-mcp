@@ -13,7 +13,7 @@ how it reaches ChatGPT users.
 
 | Stage | What it means | Who controls it | Status for this project |
 | --- | --- | --- | --- |
-| **1. Working public MCP server** | An HTTPS Streamable-HTTP endpoint that answers `initialize`, `tools/list`, `tools/call` | you | **ready once deployed** (see `docs/DEPLOYMENT.md`); verified locally against real content |
+| **1. Working public MCP server** | An HTTPS Streamable-HTTP endpoint that answers `initialize`, `tools/list`, `tools/call` | you | **live** at `https://masterai-mcp.eternalgamedevs.workers.dev/mcp` |
 | **2. Private / developer connection** | You connect that endpoint in a ChatGPT developer surface and use your own tools | you + OpenAI account | possible immediately after deployment; no approval |
 | **3. Submitted plugin/app** | A packaged submission (manifest, metadata, review cases) in OpenAI's review queue | OpenAI review | **not started**; requires the artefacts in §4 |
 | **4. Approved public listing** | The app appears in the public directory and can be installed by any user | OpenAI | **not achievable by code alone**; review may reject, request changes, or take an unknown time |
@@ -25,7 +25,7 @@ guaranteed. There is no timeline commitment available for review.
 
 | Requirement | Evidence in this repo |
 | --- | --- |
-| HTTPS endpoint | Custom domain `mcp.masterainow.com` (`docs/CLOUDFLARE_CUSTOM_DOMAIN.md`) |
+| HTTPS endpoint | `https://masterai-mcp.eternalgamedevs.workers.dev/mcp` (live `workers.dev` deployment) |
 | **Streamable HTTP** transport (SSE-only is not used) | `createMcpHandler(..., { route: '/mcp' })` in `src/index.ts`; `POST /mcp` returns `text/event-stream` or JSON |
 | `initialize` + protocol negotiation | verified: `initialize` negotiates `2025-11-25`; a protocol test asserts `serverInfo.name = "masterai-now"` |
 | `tools/list` with JSON Schemas | 8 tools, all with `inputSchema` and annotations (`tests/protocol.test.ts`) |
@@ -95,12 +95,12 @@ Do this after `docs/DEPLOYMENT.md`, using the production URL.
 
 1. Confirm the endpoint from a clean machine:
    ```bash
-   curl -s -X POST https://mcp.masterainow.com/mcp \
+   curl -s -X POST https://masterai-mcp.eternalgamedevs.workers.dev/mcp \
      -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | head -c 300
    ```
 2. In the ChatGPT developer surface that supports remote MCP servers, add a connector/custom MCP
-   server with URL `https://mcp.masterainow.com/mcp` and **no authentication**.
+   server with URL `https://masterai-mcp.eternalgamedevs.workers.dev/mcp` and **no authentication**.
 3. In a *new* conversation, list the tools; the client should show all eight.
 4. Run the five positive prompts above and confirm the links resolve in a browser.
 5. Run the three negative prompts and confirm no draft content leaks and no write tool exists.

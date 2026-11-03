@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { resolveLocale } from '../security/validation';
+import { LANGUAGE_DESCRIPTION, LANGUAGE_TAG_MAX, resolveLocale } from '../security/validation';
 import { questionUrl, stageInLocale, stageUrl, toolUrl } from '../content/normalize';
 import { contentIndex } from '../content/static-index';
 import type { Stage } from '../content/types';
@@ -22,13 +22,19 @@ import { emptyHint, toolResponse, typeLabel, type ToolDeps, type ToolResponse } 
  */
 
 export const learningPathInput = z.object({
-  level: z.enum(['beginner', 'intermediate', 'advanced']).describe('Requested difficulty band.'),
+  level: z
+    .enum(['beginner', 'intermediate', 'advanced'])
+    .describe('Difficulty band to build the path from. Required. Use beginner for new learners.'),
   topic: z
     .string()
+    .trim()
+    .min(1)
     .max(120)
     .optional()
-    .describe('Optional focus, e.g. "attention", "tokenization", "fine-tuning", "cost".'),
-  language: z.string().max(8).optional().describe('Locale code; defaults to en.'),
+    .describe(
+      'Optional focus, e.g. "attention", "tokenization", "fine-tuning", "cost". Matching stages are ordered by curriculum position and the response is labelled a recommendation.',
+    ),
+  language: z.string().max(LANGUAGE_TAG_MAX).optional().describe(LANGUAGE_DESCRIPTION),
 });
 
 export type LearningPathInput = z.infer<typeof learningPathInput>;

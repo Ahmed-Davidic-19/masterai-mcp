@@ -32,6 +32,16 @@ function redact(value: unknown, depth = 0): unknown {
   return '[unserialisable]';
 }
 
+/**
+ * A log-safe summary of any thrown value: no URLs (query strings can carry
+ * credentials), capped length, never a stack trace.
+ */
+export function safeErrorMessage(error: unknown): string {
+  if (!(error instanceof Error)) return 'unknown';
+  return error.message.replace(/https?:\/\/\S+/gi, '[url]').slice(0, 300);
+}
+
+
 export function log(level: LogLevel, event: string, fields: Record<string, unknown> = {}): void {
   const line = JSON.stringify({
     level,

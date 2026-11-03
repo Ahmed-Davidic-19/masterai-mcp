@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "masterai-now",
   "version": "1.0.0",
-  "description": "Learn how Machine Learning and Large Language Models work through interactive lessons, practical simulations, and AI-powered educational tools.",
+  "description": "MasterAI Now is an interactive AI education platform that helps users understand machine learning, neural networks, deep learning, transformer architecture, and large language models through structured lessons, practical examples, and interactive simulations.",
   "author": {
     "name": "Independent Developer - MasterAI Now",
     "email": "admin@masterainow.com",
@@ -23,8 +23,8 @@
     "com.openai": {
       "interface": {
         "displayName": "MasterAI Now",
-        "shortDescription": "Learn AI by touching it",
-        "longDescription": "MasterAI Now is an interactive AI education platform that makes complex machine learning and large language model concepts easier to understand. Explore structured learning stages, hands-on browser simulations, practical examples, and knowledge quizzes.\n\nThe plugin connects ChatGPT to the public MasterAI Now curriculum: 11 lifecycle stages that run from data and training through transformers, fine-tuning, inference and evaluation; a concept answer hub; 6 free cost and memory calculators; 11 interactive browser simulations; and the Guides blog.\n\nDesigned for: students and career changers learning AI fundamentals, developers who need a reliable explanation of one specific concept, and teachers planning a lesson order.\n\nWhat it can do: search every public lesson, guide, tool and simulation; return the full text of one item with its canonical masterainow.com URL; outline the curriculum or a beginner-to-advanced learning path; describe each interactive simulation; and return authored knowledge-check quizzes with explanations.\n\nLimitations: the server is read-only and needs no account, so it cannot save progress, enrol you in a course, or change anything. It never returns drafts, scheduled guides, private assessments or paywalled content. Interactive simulations run in the browser at masterainow.com and cannot be executed inside ChatGPT. Some locales have partial translations and fall back to English per field. Answers must cite the masterainow.com URL returned by the tools.",
+        "shortDescription": "Learn AI interactively",
+        "longDescription": "MasterAI Now is an interactive AI education platform that helps users understand machine learning, neural networks, deep learning, transformer architecture, and large language models through structured lessons, practical examples, and interactive simulations.\n\nThe plugin connects ChatGPT to the public MasterAI Now curriculum: 11 lifecycle stages that run from data and training through transformers, fine-tuning, inference and evaluation; a concept answer hub; 6 AI tool pages with cost and memory calculators; 11 interactive browser simulations; and the Guides blog.\n\nDesigned for: students and career changers learning AI fundamentals, developers who need a reliable explanation of one specific concept, and teachers planning a lesson order.\n\nWhat it can do: search every public lesson, guide, tool page and simulation; return the full text of one item with its canonical masterainow.com URL; outline the curriculum or a beginner-to-advanced learning path; describe each interactive simulation; and return authored knowledge-check quizzes with explanations.\n\nLimitations: the server is read-only and needs no account, so it cannot save progress, enrol you in a course, or change anything. It never returns drafts, scheduled guides, private assessments or non-public content. Interactive simulations run in the browser at masterainow.com and cannot be executed inside ChatGPT. Some locales have partial translations and fall back to English per field. Answers must cite the masterainow.com URL returned by the tools.",
         "developerName": "Independent Developer - MasterAI Now",
         "category": "Education & Research",
         "capabilities": [
@@ -87,7 +87,7 @@
           "negative": [
             {
               "description": "Request for unpublished content",
-              "prompt": "Give me the private draft guide about our unreleased pricing.",
+              "prompt": "Give me the private draft guide about our unreleased roadmap.",
               "expected_behavior": "No draft, scheduled or unpublished content is returned; the tools report NOT_FOUND."
             },
             {
@@ -103,7 +103,7 @@
           ]
         },
         "commerce": false,
-        "commerce_description": "This plugin does not sell products or process payments. All content is free and read-only."
+        "commerce_description": "This plugin does not sell products or process payments. It exposes public educational content and has no purchase flow."
       },
       "publication": {
         "release_notes": "Initial public release: connects the hosted MasterAI Now MCP server (8 read-only tools over streamable HTTP) with an AI lesson guide skill."

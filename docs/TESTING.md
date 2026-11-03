@@ -3,7 +3,7 @@
 ## 1. Run the suite
 
 ```bash
-npm test               # 85 tests, ~0.6 s, no credentials, no network
+npm test               # 86 tests, ~0.6 s, no credentials, no network
 npm run test:coverage  # same + V8 coverage
 npm run typecheck      # tsc --noEmit (strict, noUncheckedIndexedAccess)
 npm run lint           # oxlint
@@ -14,7 +14,7 @@ Last verified run (2026-11-03, Node 22.5.1):
 
 ```
 Test Files  6 passed | 1 skipped (7)
-     Tests  85 passed | 5 skipped (90)
+     Tests  86 passed | 5 skipped (91)
 All files  |  94.83 % statements | 81.77 % branches | 88.05 % functions
 ```
 

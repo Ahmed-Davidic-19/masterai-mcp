@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { resolveLocale } from '../security/validation';
+import { LANGUAGE_DESCRIPTION, LANGUAGE_TAG_MAX, resolveLocale } from '../security/validation';
 import { notFound } from '../security/safe-errors';
 import { questionUrl, stageInLocale, stageUrl } from '../content/normalize';
 import { contentIndex } from '../content/static-index';
@@ -22,10 +22,14 @@ import { emptyHint, linkLine, toolResponse, type ToolDeps, type ToolResponse } f
 export const simulationsInput = z.object({
   topic: z
     .string()
+    .trim()
+    .min(1)
     .max(120)
     .optional()
-    .describe('Optional filter, e.g. "attention", "tokenizer", "embeddings", "vram".'),
-  language: z.string().max(8).optional().describe('Locale code; defaults to en.'),
+    .describe(
+      'Optional keyword filter, e.g. "attention", "tokenizer", "embeddings", "vram". Omit to list all simulations.',
+    ),
+  language: z.string().max(LANGUAGE_TAG_MAX).optional().describe(LANGUAGE_DESCRIPTION),
 });
 
 export type SimulationsInput = z.infer<typeof simulationsInput>;
@@ -33,12 +37,13 @@ export type SimulationsInput = z.infer<typeof simulationsInput>;
 export const simulationDetailsInput = z.object({
   slug: z
     .string()
+    .trim()
     .min(1)
     .max(120)
     .describe(
-      'Simulation key, e.g. "attention-heatmap" or "line-fitter". A stage slug ("linear-regression") or stage number ("7") is also accepted.',
+      'Simulation key from get_simulations, e.g. "attention-heatmap" or "line-fitter". A stage slug ("linear-regression") or stage number ("7") is also accepted.',
     ),
-  language: z.string().max(8).optional().describe('Locale code; defaults to en.'),
+  language: z.string().max(LANGUAGE_TAG_MAX).optional().describe(LANGUAGE_DESCRIPTION),
 });
 
 export type SimulationDetailsInput = z.infer<typeof simulationDetailsInput>;

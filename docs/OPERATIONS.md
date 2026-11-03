@@ -120,7 +120,7 @@ verification checklist in `docs/DEPLOYMENT.md` section 6.
 
 | Symptom | First check | Fix |
 | --- | --- | --- |
-| Clients report "server has no tools" | `curl -s https://mcp.masterainow.com/` | if 404, the route/DNS is wrong; if JSON is fine, reconnect the client |
+| Clients report "server has no tools" | `curl -s https://masterai-mcp.eternalgamedevs.workers.dev/` | if 404, the route/DNS is wrong; if JSON is fine, reconnect the client |
 | All searches return only static content | `/health` -> `supabase.configured`, plus `supabase_degraded` lines | re-put the secret; check the Supabase project is not paused |
 | `401`/`403` from Supabase in logs | was the key rotated? | `wrangler secret put SUPABASE_ANON_KEY`, redeploy |
 | p95 latency > 1 s | `durationMs` per tool in `tool_call` | usually Supabase; confirm the 4 s timeout and cache TTLs |

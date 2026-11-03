@@ -25,8 +25,8 @@ Nothing in this package is copied from it.
 | 7 | Semver version | `plugin_version_not_semver` | `1.0.0` |
 | 8 | Package name format | `plugin_name_format`: starts alphanumeric, `[A-Za-z0-9_-]`, <= 64 | `masterai-now` |
 | 9 | `displayName` <= 30 chars | `plugin_display_name_too_long` (30 for final submission) | `MasterAI Now` (12) |
-| 10 | `shortDescription` <= 30 chars, one line | `plugin_short_description_too_long` (30) | `Learn AI by touching it` (23) |
-| 11 | `longDescription` <= 4000 chars | `plugin_long_description_*` | 1493 chars, states audience and limitations |
+| 10 | `shortDescription` <= 30 chars, one line | `plugin_short_description_too_long` (30) | `Learn AI interactively` (22) |
+| 11 | `longDescription` <= 4000 chars | `plugin_long_description_*` | 1519 chars, states audience and limitations |
 | 12 | `developerName` <= 80 chars | listing metadata table | `Independent Developer - MasterAI Now` (36) |
 | 13 | `category` from the fixed enum | `plugin_category_unknown` lists 13 allowed titles | `Education & Research` |
 | 14 | Listing URLs must be HTTPS | `plugin_*_url_format` | website, privacy, terms and support are HTTPS and return 200 |
@@ -41,7 +41,9 @@ Nothing in this package is copied from it.
 | 23 | No secrets in the ZIP | "Keep private credentials and secrets out of the ZIP" | validator scans for keys, JWTs, bearer tokens, secret names |
 | 24 | Review material present | five positive + three negative cases, demo recording required for MCP review | 5 + 3 cases included (recording missing, see §3) |
 | 25 | Credentials never in the package | ZIP metadata rejects `test_credentials` and `reviewer_instructions` | absent |
-| 26 | Tool annotations | `readOnlyHint`, `destructiveHint`, `openWorldHint` set explicitly on every tool | live `tools/list` returns all three as booleans on all 8 tools |
+| 26 | Tool annotations | `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` set explicitly on every tool | live `tools/list` returns all four as booleans on all 8 tools |
+| 27 | Approved production endpoint | exact URL match enforced by the validator | `mcp.json` uses `https://masterai-mcp.eternalgamedevs.workers.dev/mcp` |
+| 28 | No stale endpoint in the ZIP | validator scans every text file for `mcp.masterainow.com` | none present |
 
 ## 2. MCP endpoint verification (live, 2026-11-03)
 
@@ -93,42 +95,33 @@ neither is a package bug - each needs an action from the owner outside this pack
 - Fix: record the five positive and three negative cases against a test account, upload the video
   somewhere reviewers can open without an account (for example an unlisted YouTube link), then add
   `"demo_recording_url": "<https url>"` inside `extensions.com.openai.review`.
+- Audit note: no existing walkthrough URL was found anywhere in the repository or its git history,
+  so none was invented or copied. This remains the only validator error.
 
-### 3.3 Domain verification cannot be completed from this package
+### 3.3 Domain verification - RESOLVED (2026-11-03)
 
 - Rule: "For domain verification, host the exact challenge token as plain text at ...
-  `https://<challenge-base-host>/.well-known/openai-apps-challenge`. The challenge base must be an
-  HTTPS origin on the MCP hostname or an eligible parent domain" (submission).
-- Current state: `https://masterai-mcp.eternalgamedevs.workers.dev/.well-known/openai-apps-challenge`
-  returns `404 {"error":"not_found"}`. Nothing serves that path, and the Worker is out of scope for
-  this task, so it was not modified.
-- Why it matters here: the MCP hostname is a `workers.dev` subdomain. The challenge can be served
-  from that exact hostname, which is allowed, but it has to be a route on the Worker itself.
-- Fix, in order of preference:
-  1. Serve the token from the existing Worker by adding one branch before the 404 fallback in
-     `src/index.ts`:
-     ```ts
-     if (path === '/.well-known/openai-apps-challenge') {
-       return new Response('PASTE_PORTAL_CHALLENGE_TOKEN', {
-         headers: { 'content-type': 'text/plain; charset=utf-8' },
-       });
-     }
-     ```
-     This is a Worker change and therefore deliberately **not applied** here.
-  2. Move the MCP endpoint to the already-documented custom domain `mcp.masterainow.com`
-     (see `docs/CLOUDFLARE_CUSTOM_DOMAIN.md`), which is a domain the owner controls and can serve
-     `/.well-known/` from. `mcp.json` would then use `https://mcp.masterainow.com/mcp`.
-  3. Contact OpenAI support if neither is possible for the chosen hostname.
+  `https://<challenge-base-host>/.well-known/openai-apps-challenge`" (submission).
+- Current state: the existing `masterai-mcp` Worker now serves that route.
+  `GET https://masterai-mcp.eternalgamedevs.workers.dev/.well-known/openai-apps-challenge`
+  returns `200`, `content-type: text/plain; charset=utf-8`, `cache-control: no-store`, and a
+  43-byte body that matches the portal token exactly (verified by SHA-256 comparison).
+- Implementation: `src/well-known.ts` + a route branch in `src/index.ts`, ahead of the MCP runtime.
+  The token is the Worker secret `OPENAI_APPS_CHALLENGE_TOKEN`
+  (`npx wrangler secret put OPENAI_APPS_CHALLENGE_TOKEN`), so it is not in this repository or in
+  the ZIP. It is never logged; only the binding name is.
+- Deployed version: `d17139cf-5a7a-4e1e-b435-5ba471e29b63`.
+- Remaining owner action: press **Verify** in the OpenAI dashboard; the endpoint is already live.
 
 ## 4. Deliberate decisions and deviations
 
 ### 4.1 The supplied short description is used as `description`, not `shortDescription`
 
-The requested short description is 148 characters. Final directory submission rejects
+The supplied description is 259 characters. Final directory submission rejects
 `shortDescription` above **30 characters** (`plugin_short_description_too_long`). Rewriting it into
 30 characters would have meant discarding the request, so the full sentence is kept verbatim as the
-package `description` (limit 4000) and the listing subtitle uses the brand line
-`Learn AI by touching it` (23 chars). Change only `interface.shortDescription` if a different
+package `description` (limit 4000) and the listing subtitle uses a neutral educational line,
+`Learn AI interactively` (22 chars). Change only `interface.shortDescription` if a different
 30-character subtitle is preferred.
 
 ### 4.2 `developerName` uses a hyphen, not an en dash
@@ -164,19 +157,25 @@ a square image. `icon.png` / `icon-dark.png` (1024x1024) satisfy the listing and
 - The `category` value `Education & Research` comes from the documented enum in
   `plugin_category_unknown`. If the dashboard shows a different list on the day of upload, pick the
   closest entry from the dropdown and re-upload.
-- Automated MCP tool scans can still raise findings about tool descriptions or annotations. The
-  server is unchanged, so any such finding is a server-side fix, separate from this package.
+- Automated MCP tool scans can still raise findings about tool descriptions or annotations.
+- The MCP server and the verification route are **live** on version
+  `d17139cf-5a7a-4e1e-b435-5ba471e29b63`, which includes the audited tool schemas, tool
+  descriptions and server instructions. `tools/list` on the production endpoint returns the 8 tools
+  with the audited descriptions.
 - Approval is a product and policy decision. A package that passes every check can still be
   declined, and no review timeline is promised.
 
 ## 6. Reproduce this report
 
 ```bash
-node scripts/validate_package.mjs plugin          # source tree
-unzip -q masterai-now-chatgpt-plugin.zip -d /tmp/pkgcheck
-node scripts/validate_package.mjs /tmp/pkgcheck   # exact upload payload
+# from the repository root: build + validate the exact upload payload
+npm run package:submission
+
+# validation only, against the extracted archive
+unzip -q dist/masterai-now-chatgpt-submission.zip -d /tmp/pkgcheck
+node submission-package/scripts/validate_package.mjs /tmp/pkgcheck
 ```
 
-Current result: **24 checks pass, 1 blocking error** - the remaining error is the owner action in
+Current result: **25 checks pass, 1 blocking error** - the remaining error is the owner action in
 §3.2 (`review.demo_recording_url`). §3.3 (the `/.well-known/openai-apps-challenge` route) is reported
 by the portal, not by this validator, so fix or confirm it before pressing *Submit for review*.

@@ -89,11 +89,14 @@ export class RateLimiter {
   }
 }
 
-/** Cloudflare sets `CF-Connecting-IP` on every request; fall back to a stable bucket. */
+/**
+ * Cloudflare sets `CF-Connecting-IP` on every request and strips client-supplied
+ * values. `X-Forwarded-For` and `X-Real-IP` are deliberately ignored: a caller can
+ * set them to a new value on every request, which would hand out a fresh token
+ * bucket each time and defeat the limiter. Without the header (local `wrangler
+ * dev`, tests) every caller shares one bucket, which is safe.
+ */
 export function clientKey(request: Request): string {
-  const header =
-    request.headers.get('cf-connecting-ip') ??
-    request.headers.get('x-real-ip') ??
-    request.headers.get('x-forwarded-for')?.split(',')[0];
-  return (header ?? 'unknown').trim() || 'unknown';
+  const header = request.headers.get('cf-connecting-ip')?.trim();
+  return header ? header : 'unknown';
 }

@@ -8,7 +8,8 @@ import { UnifiedContentRepository } from './repositories/unified.repository';
 import { clientKey, RateLimiter } from './security/rate-limit';
 import { buildServer, SERVER_INFO } from './server';
 import type { ToolDeps } from './tools/shared';
-import { log, logStartup } from './utils/logger';
+import { log, logStartup, safeErrorMessage } from './utils/logger';
+import { CHALLENGE_PATH, challengeResponse } from './well-known';
 
 /**
  * Cloudflare Worker entry point.
@@ -17,9 +18,11 @@ import { log, logStartup } from './utils/logger';
  *   ALL /mcp      Streamable HTTP MCP endpoint (the only thing ChatGPT talks to)
  *   GET /         small JSON service descriptor (useful for humans and probes)
  *   GET /health   liveness + configuration summary (no secrets)
+ *   GET /.well-known/openai-apps-challenge
+ *                 OpenAI domain-verification token as plain text (secret-backed)
  *
- * Everything else is a 404 with a JSON body: this Worker exposes one MCP route
- * and two read-only diagnostics, nothing more.
+ * Everything else is a 404 with a JSON body: this Worker exposes one MCP route,
+ * two read-only diagnostics and the verification token, nothing more.
  */
 
 interface Runtime {
@@ -117,10 +120,13 @@ function descriptor(config: AppConfig): Response {
     title: SERVER_INFO.title,
     version: SERVER_INFO.version,
     description:
-      'Read-only MCP server for the MasterAI Now AI & LLM lifecycle curriculum, answer hub, free tools, simulations and Guides.',
+      'Read-only MCP server for the MasterAI Now AI & LLM lifecycle curriculum, answer hub, AI tool pages, simulations and Guides.',
     transport: 'streamable-http',
     endpoint: '/mcp',
     website: config.siteUrl,
+    wellKnown: {
+      openaiAppsChallenge: CHALLENGE_PATH,
+    },
     tools: [
       'search_content',
       'get_content',
@@ -170,6 +176,27 @@ function health(rt: Runtime): Response {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    // OpenAI domain verification is answered first, from the binding alone: it
+    // must keep working even if the MCP/content configuration is unhealthy, and
+    // it must never be rate limited (reviewers probe it repeatedly).
+    if (path === CHALLENGE_PATH) {
+      if (request.method === 'GET' || request.method === 'HEAD') {
+        return challengeResponse((env ?? {}) as AppEnv, request.method);
+      }
+      return new Response('Method not allowed\n', {
+        status: 405,
+        headers: {
+          'content-type': 'text/plain; charset=utf-8',
+          allow: 'GET, HEAD',
+          'cache-control': 'no-store',
+          'x-content-type-options': 'nosniff',
+        },
+      });
+    }
+
     let rt: Runtime;
     try {
       rt = boot((env ?? {}) as AppEnv);
@@ -178,9 +205,6 @@ export default {
       log('error', 'boot_failed', {});
       return json({ error: 'misconfigured', message: 'Server configuration is invalid.' }, 500);
     }
-
-    const url = new URL(request.url);
-    const path = url.pathname.replace(/\/+$/, '') || '/';
 
     try {
       if (path === '/' && request.method === 'GET') return descriptor(rt.config);
@@ -230,9 +254,11 @@ export default {
 
       return await rt.handler(request, env, ctx);
     } catch (error) {
+      // The client gets a fixed message; the log keeps only an error name and a
+      // URL-free summary so a credential in a query string cannot be captured.
       log('error', 'request_failed', {
         path,
-        detail: error instanceof Error ? error.message : 'unknown',
+        detail: safeErrorMessage(error),
       });
       return json({ error: 'internal_error', message: 'The request could not be completed.' }, 500);
     }

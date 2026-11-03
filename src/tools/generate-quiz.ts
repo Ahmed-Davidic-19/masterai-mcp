@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { resolveLocale } from '../security/validation';
+import { LANGUAGE_DESCRIPTION, LANGUAGE_TAG_MAX, resolveLocale } from '../security/validation';
 import { stageInLocale, stageUrl } from '../content/normalize';
 import { contentIndex } from '../content/static-index';
 import type { MicroQuiz, Stage } from '../content/types';
@@ -25,21 +25,24 @@ import { toolResponse, type ToolDeps, type ToolResponse } from './shared';
 export const generateQuizInput = z.object({
   topic: z
     .string()
+    .trim()
     .min(1)
     .max(120)
-    .describe('Subject to quiz on, e.g. "attention", "tokenization", "overfitting", "kv cache".'),
-  language: z.string().max(8).optional().describe('Locale code; defaults to en.'),
+    .describe(
+      'Subject to quiz on, e.g. "attention", "tokenization", "overfitting", "kv cache". Matching is keyword-based against published stages.',
+    ),
+  language: z.string().max(LANGUAGE_TAG_MAX).optional().describe(LANGUAGE_DESCRIPTION),
   difficulty: z
     .enum(['beginner', 'intermediate', 'advanced'])
     .optional()
-    .describe('Restrict to stages labelled at this level.'),
+    .describe('Restrict to stages labelled at this level. Omit to search the whole curriculum.'),
   questionCount: z
     .number()
     .int()
     .min(1)
     .max(10)
     .optional()
-    .describe('How many questions to return (default 5, max 10).'),
+    .describe('How many questions to return, 1-10. Defaults to 5.'),
 });
 
 export type GenerateQuizInput = z.infer<typeof generateQuizInput>;

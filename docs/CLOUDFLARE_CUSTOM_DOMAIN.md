@@ -1,6 +1,11 @@
-# Custom domain: mcp.masterainow.com
+# Optional custom domain: mcp.masterainow.com (NOT IN USE)
 
-Goal: serve the Worker at `https://mcp.masterainow.com/mcp` without touching anything the website uses.
+> **Status: not used.** Production runs at
+> `https://masterai-mcp.eternalgamedevs.workers.dev/mcp`. No `routes` entry is active and no DNS
+> record for `mcp.masterainow.com` exists. This document is an optional future runbook only; every
+> `mcp.masterainow.com` reference below describes that hypothetical setup.
+
+Goal (not executed): serve the Worker at `https://mcp.masterainow.com/mcp` without touching anything the website uses.
 
 ## 0. Preconditions
 

@@ -1,16 +1,17 @@
 # Deployment (Cloudflare Workers)
 
-**Nothing in this document has been executed against production.** The deployment is prepared and
-verified locally (typecheck, lint, 85 tests, dry-run bundle) but the upload and the DNS change are
-yours to approve and run.
+**No deployment was performed by this audit.** The Worker is already deployed on its `workers.dev`
+URL; this document is the runbook for a future deploy. The current source is verified locally
+(typecheck, lint, 86 tests, dry-run bundle). Uploading and any DNS change remain owner actions.
 
 ## 0. What gets created
 
 | Resource | Name | Notes |
 | --- | --- | --- |
 | Worker | `masterai-mcp` | separate from the website Worker `masterainow` |
-| Route | `https://mcp.masterainow.com/mcp` | Custom Domain (only after §5) |
+| Route | `https://masterai-mcp.eternalgamedevs.workers.dev/mcp` | Production `workers.dev` endpoint |
 | Secret | `SUPABASE_ANON_KEY` | Worker secret |
+| Secret | `OPENAI_APPS_CHALLENGE_TOKEN` | Worker secret; served at `/.well-known/openai-apps-challenge` |
 | Vars | `PUBLIC_SITE_URL`, `SUPABASE_URL`, `SUPABASE_CONTENT_SCHEMA`, `SUPABASE_TABLE`, `MCP_ENVIRONMENT` | non-secret, in `wrangler.jsonc` |
 
 Untouched: the `masterainow` Worker, its build variables, its secrets, its DNS records, the pages,
@@ -105,9 +106,11 @@ by the SDK and relies on Cloudflare routing.
 
 `npx wrangler secret list` must print **names only** (`SUPABASE_ANON_KEY`), never values.
 
-## 5. Attach `mcp.masterainow.com`
+## 5. Optional: attach a custom domain (not in use)
 
-Two equivalent approaches — pick one.
+Production stays on `https://masterai-mcp.eternalgamedevs.workers.dev`. A custom domain is **not**
+attached and no `routes` entry is active. If the owner later decides to add one, the two equivalent
+approaches below apply.
 
 **A. Wrangler route (recommended, reviewable in git).**
 
@@ -134,37 +137,42 @@ Details, SSL and verification: [`CLOUDFLARE_CUSTOM_DOMAIN.md`](CLOUDFLARE_CUSTOM
 
 ```bash
 # 1. health
-curl -s https://mcp.masterainow.com/health | jq
+curl -s https://masterai-mcp.eternalgamedevs.workers.dev/health | jq
 #    status ok, supabase.configured true, index.stages 11
 
 # 2. descriptor
-curl -s https://mcp.masterainow.com/ | jq '.endpoint, .transport, (.tools|length)'
+curl -s https://masterai-mcp.eternalgamedevs.workers.dev/ | jq '.endpoint, .transport, (.tools|length)'
 
 # 3. TLS + headers
-curl -sI https://mcp.masterainow.com/mcp | egrep -i 'HTTP/|strict-transport|content-type'
+curl -sI https://masterai-mcp.eternalgamedevs.workers.dev/mcp | egrep -i 'HTTP/|strict-transport|content-type'
 
 # 4. MCP handshake
-curl -s -X POST https://mcp.masterainow.com/mcp \
+curl -s -X POST https://masterai-mcp.eternalgamedevs.workers.dev/mcp \
   -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
 
 # 5. a real tool result
-curl -s -X POST https://mcp.masterainow.com/mcp \
+curl -s -X POST https://masterai-mcp.eternalgamedevs.workers.dev/mcp \
   -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_content","arguments":{"query":"tokenization","limit":3}}}'
 
 # 6. drafts are invisible
-curl -s -X POST https://mcp.masterainow.com/mcp \
+curl -s -X POST https://masterai-mcp.eternalgamedevs.workers.dev/mcp \
   -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_content","arguments":{"slug":"<a-known-draft-slug>"}}}'
 #    → Error (NOT_FOUND)
 
 # 7. rate limiting responds
-for i in $(seq 1 40); do curl -s -o /dev/null -w '%{http_code} ' -X POST https://mcp.masterainow.com/mcp \
+for i in $(seq 1 40); do curl -s -o /dev/null -w '%{http_code} ' -X POST https://masterai-mcp.eternalgamedevs.workers.dev/mcp \
   -H 'content-type: application/json' -d '{}'; done; echo
 #    → a run of 429s after the burst
 
-# 8. logs
+# 8. OpenAI domain verification (must print the token, nothing else)
+curl -sS -i https://masterai-mcp.eternalgamedevs.workers.dev/.well-known/openai-apps-challenge
+#    → HTTP/2 200, content-type: text/plain; charset=utf-8, body = the portal token, 43 bytes
+#    → 404 means the OPENAI_APPS_CHALLENGE_TOKEN secret is not set
+
+# 9. logs
 npx wrangler tail masterai-mcp --format pretty
 ```
 

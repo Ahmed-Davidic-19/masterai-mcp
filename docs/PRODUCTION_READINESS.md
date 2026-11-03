@@ -19,7 +19,7 @@ inspection alone.
 | 9 | MCP handshake over Streamable HTTP | real SDK client: `connected to: masterai-now 1.0.0`, `tools: 8`, tool calls returned content, `client closed cleanly` |
 | 10 | All eight tools return real content | scripted e2e against the local Worker: every tool returned 200 with a `masterainow.com` URL and non-empty text |
 | 11 | Canonical URLs resolve | `curl`: `/stage/7` 200, `/questions/what-is-a-loss-function` 200, a real `/blog/…` 200, `/de/stage/1` 200 |
-| 12 | Unit + protocol test suite | `85 passed | 5 skipped (90)` in ~0.6 s, no network, no credentials |
+| 12 | Unit + protocol test suite | `86 passed | 5 skipped (91)` in ~0.6 s, no network, no credentials |
 | 13 | Coverage | `94.83 %` statements, `81.77 %` branches, `88.05 %` functions |
 | 14 | Lint | `oxlint`: `0 warnings and 0 errors` on 34 files |
 | 15 | Production bundle builds | `npm run build` → dry run, `Total Upload: 1741.24 KiB / gzip: 359.32 KiB` |
@@ -55,7 +55,7 @@ inspection alone.
 
 1. Create the Worker (`npm run deploy` after `wrangler login`).
 2. `wrangler secret put SUPABASE_ANON_KEY`.
-3. Attach `mcp.masterainow.com` (wrangler route or dashboard).
+3. Optional: attach a custom domain (not in use; production is the `workers.dev` URL).
 4. Optional: WAF rate-limiting rule for `/mcp`.
 5. Optional: notification on Worker error rate.
 
@@ -101,12 +101,11 @@ no timeline is promised.
 **Ready to deploy** — the code, security posture, tests, documentation and rollback plan are complete,
 and every gate in `docs/DEPLOYMENT.md` §6 has a command with an expected output.
 
-**Not yet production-proven.** Three things are outstanding, and no claim of "live" status is made
-until they are done:
+**Deployed and live** on `https://masterai-mcp.eternalgamedevs.workers.dev`. Two items still depend on
+the owner and are described in the submission package:
 
-1. the Worker has not been uploaded to Cloudflare;
-2. `mcp.masterainow.com` does not exist yet;
-3. no third-party MCP client (ChatGPT or otherwise) has connected to a production URL.
+1. no custom domain is attached (not required for the MCP endpoint);
+2. the OpenAI dashboard steps — domain-verification challenge, demo recording and review — are manual.
 
 ## 9. Exact commands for the operator
 
@@ -125,15 +124,15 @@ npx wrangler secret put SUPABASE_ANON_KEY
 # 3. deploy (production)
 npm run deploy
 
-# 4. verify the workers.dev URL first (safe)
-curl -s https://masterai-mcp.<account>.workers.dev/health | jq
+# 4. verify the live workers.dev URL
+curl -s https://masterai-mcp.eternalgamedevs.workers.dev/health | jq
 
-# 5. attach the custom domain: uncomment `routes` in wrangler.jsonc, then (production, DNS)
-npm run deploy
+# 5. (optional, not in use) attach a custom domain: uncomment `routes` in wrangler.jsonc,
+#    then redeploy. Production does not require this.
 
 # 6. verify production
-curl -s https://mcp.masterainow.com/health | jq
-curl -s -X POST https://mcp.masterainow.com/mcp \
+curl -s https://masterai-mcp.eternalgamedevs.workers.dev/health | jq
+curl -s -X POST https://masterai-mcp.eternalgamedevs.workers.dev/mcp \
   -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | head -c 200
 

@@ -22,6 +22,11 @@ export const LIMITS = {
   cursor: 256,
 } as const;
 
+/**
+ * Every content type the model knows about. `quiz` is included for internal
+ * completeness, but it is not a stored document: quiz questions are produced by
+ * `generate_quiz` from stage cards, so it must never appear in a search filter.
+ */
 export const CONTENT_TYPES: readonly ContentType[] = [
   'article',
   'lesson',
@@ -31,8 +36,23 @@ export const CONTENT_TYPES: readonly ContentType[] = [
   'tool',
 ];
 
+/** Content types a caller can actually filter on. */
+export const TOOL_CONTENT_TYPES: readonly ContentType[] = [
+  'article',
+  'lesson',
+  'stage',
+  'simulation',
+  'tool',
+];
+
 export const CONTENT_TYPE_DESCRIPTION =
-  'article (Supabase Guides post), lesson (answer-hub explainer), stage (curriculum stage), simulation (browser playground), tool (free AI tool page)';
+  'article (published Guides post), lesson (answer-hub explainer), stage (curriculum stage), simulation (browser playground) or tool (AI tool page)';
+
+/** Longest accepted language tag; unknown tags fall back to English. */
+export const LANGUAGE_TAG_MAX = 16;
+
+export const LANGUAGE_DESCRIPTION =
+  'Locale code. Supported: en, zh, hi, es, fr, ar, tr, de. Defaults to en; any other value falls back to English and is reported as a fallback.';
 
 export function isLocale(value: string): value is Locale {
   return (SUPPORTED_LOCALES as readonly string[]).includes(value);

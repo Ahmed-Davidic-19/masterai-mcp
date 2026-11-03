@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { resolveLocale } from '../security/validation';
+import { LANGUAGE_DESCRIPTION, LANGUAGE_TAG_MAX, resolveLocale } from '../security/validation';
 import { questionUrl, stageInLocale, stageUrl } from '../content/normalize';
 import { notFound } from '../security/safe-errors';
 import { toolResponse, type ToolDeps, type ToolResponse } from './shared';
@@ -19,11 +19,13 @@ import { contentIndex } from '../content/static-index';
  */
 
 export const learningStagesInput = z.object({
-  language: z.string().max(8).optional().describe('Locale code; defaults to en.'),
+  language: z.string().max(LANGUAGE_TAG_MAX).optional().describe(LANGUAGE_DESCRIPTION),
   includeCards: z
     .boolean()
     .optional()
-    .describe('Include every card title/hook per stage (default true). Set false for a compact list.'),
+    .describe(
+      'Include every reading card title and hook per stage (default true). Set false for a compact outline.',
+    ),
 });
 
 export type LearningStagesInput = z.infer<typeof learningStagesInput>;
