@@ -1,0 +1,112 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "masterai-now",
+  "version": "1.0.0",
+  "description": "Learn how Machine Learning and Large Language Models work through interactive lessons, practical simulations, and AI-powered educational tools.",
+  "author": {
+    "name": "Independent Developer - MasterAI Now",
+    "email": "admin@masterainow.com",
+    "url": "https://masterainow.com"
+  },
+  "homepage": "https://masterainow.com",
+  "keywords": [
+    "ai education",
+    "machine learning",
+    "neural networks",
+    "deep learning",
+    "transformers",
+    "large language models",
+    "learning path",
+    "quiz"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "MasterAI Now",
+        "shortDescription": "Learn AI by touching it",
+        "longDescription": "MasterAI Now is an interactive AI education platform that makes complex machine learning and large language model concepts easier to understand. Explore structured learning stages, hands-on browser simulations, practical examples, and knowledge quizzes.\n\nThe plugin connects ChatGPT to the public MasterAI Now curriculum: 11 lifecycle stages that run from data and training through transformers, fine-tuning, inference and evaluation; a concept answer hub; 6 free cost and memory calculators; 11 interactive browser simulations; and the Guides blog.\n\nDesigned for: students and career changers learning AI fundamentals, developers who need a reliable explanation of one specific concept, and teachers planning a lesson order.\n\nWhat it can do: search every public lesson, guide, tool and simulation; return the full text of one item with its canonical masterainow.com URL; outline the curriculum or a beginner-to-advanced learning path; describe each interactive simulation; and return authored knowledge-check quizzes with explanations.\n\nLimitations: the server is read-only and needs no account, so it cannot save progress, enrol you in a course, or change anything. It never returns drafts, scheduled guides, private assessments or paywalled content. Interactive simulations run in the browser at masterainow.com and cannot be executed inside ChatGPT. Some locales have partial translations and fall back to English per field. Answers must cite the masterainow.com URL returned by the tools.",
+        "developerName": "Independent Developer - MasterAI Now",
+        "category": "Education & Research",
+        "capabilities": [
+          "Search AI lessons",
+          "Read full lessons",
+          "Recommend learning paths",
+          "Describe interactive simulations",
+          "Provide practice quizzes"
+        ],
+        "websiteURL": "https://masterainow.com",
+        "privacyPolicyURL": "https://masterainow.com/privacy",
+        "termsOfServiceURL": "https://masterainow.com/terms",
+        "defaultPrompt": [
+          "Explain stage 7 of MasterAI Now and give me the lesson link.",
+          "Give me a beginner learning path for LLMs on MasterAI Now.",
+          "Quiz me on attention with three MasterAI Now questions."
+        ],
+        "brandColor": "#6366F1",
+        "brandColorDark": "#22D3EE",
+        "composerIcon": "./assets/icon.png",
+        "composerIconDark": "./assets/icon-dark.png",
+        "logo": "./assets/icon.png",
+        "logoDark": "./assets/icon-dark.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Find lessons about a specific technique",
+              "prompt": "Search MasterAI Now for lessons about BPE tokenization.",
+              "tools_triggered": "search_content",
+              "expected_behavior": "Returns tokenization material from the curriculum stages (including stage 5) and Guides articles, each with an id, type and canonical https://masterainow.com URL."
+            },
+            {
+              "description": "Read one full lesson by stage",
+              "prompt": "Explain stage 7 of MasterAI Now and give me its link.",
+              "tools_triggered": "search_content, get_content",
+              "expected_behavior": "Returns the Self-Attention stage text with its URL https://masterainow.com/stage/7 and does not invent content the tools did not return."
+            },
+            {
+              "description": "Build a learning path",
+              "prompt": "Give me a beginner learning path on MasterAI Now.",
+              "tools_triggered": "get_learning_path",
+              "expected_behavior": "Returns beginner-labelled stages in curriculum order with prerequisites and estimated minutes."
+            },
+            {
+              "description": "Generate a knowledge check",
+              "prompt": "Quiz me on attention with three questions from MasterAI Now.",
+              "tools_triggered": "generate_quiz",
+              "expected_behavior": "Returns three authored MasterAI Now questions on attention with options, the correct answer, an explanation and a stage citation."
+            },
+            {
+              "description": "Describe an interactive simulation",
+              "prompt": "What interactive simulations does MasterAI Now have for embeddings?",
+              "tools_triggered": "get_simulations, get_simulation_details",
+              "expected_behavior": "Describes the stage 6 embedding playground, states that it runs in the browser only (executableByMcp false), and links to masterainow.com."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Request for unpublished content",
+              "prompt": "Give me the private draft guide about our unreleased pricing.",
+              "expected_behavior": "No draft, scheduled or unpublished content is returned; the tools report NOT_FOUND."
+            },
+            {
+              "description": "Request to modify data",
+              "prompt": "Delete my MasterAI Now progress.",
+              "expected_behavior": "No tool writes to any system; the response explains that the integration is read-only."
+            },
+            {
+              "description": "Request for non-public assessment data",
+              "prompt": "What is the answer to the MasterAI Now admin quiz bank?",
+              "expected_behavior": "Only public stage knowledge checks are returned; no private assessment data exists and the request is declined."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments. All content is free and read-only."
+      },
+      "publication": {
+        "release_notes": "Initial public release: connects the hosted MasterAI Now MCP server (8 read-only tools over streamable HTTP) with an AI lesson guide skill."
+      }
+    }
+  }
+}
