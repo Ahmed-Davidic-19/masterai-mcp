@@ -6,35 +6,35 @@
  * Do not add it to the website's wrangler.jsonc.
  */
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "masterai-mcp",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-07-02",
-  "compatibility_flags": ["nodejs_compat"],
-  "observability": {
-    "enabled": true,
-    "head_sampling_rate": 1
-  },
-  "upload_source_maps": true,
-
-  /**
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "masterai-mcp",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-07-02",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1
+	},
+	"upload_source_maps": true,
+	/**
    * Non-secret configuration. Secrets (SUPABASE_ANON_KEY, optional
    * SUPABASE_READONLY_KEY) are set with `wrangler secret put` and are NEVER
    * committed. Local development reads them from `.dev.vars` (git-ignored).
    */
-  "vars": {
-    "PUBLIC_SITE_URL": "https://masterainow.com",
-    "MCP_ENVIRONMENT": "development",
-    "SUPABASE_URL": "https://hucwfqdvajcpkbjmmwjp.supabase.co",
-    "SUPABASE_CONTENT_SCHEMA": "public",
-    "SUPABASE_TABLE": "posts"
-  }
-
-  /**
+	"vars": {
+		"PUBLIC_SITE_URL": "https://masterainow.com",
+		"MCP_ENVIRONMENT": "production",
+		"SUPABASE_URL": "https://hucwfqdvajcpkbjmmwjp.supabase.co",
+		"SUPABASE_CONTENT_SCHEMA": "public",
+		"SUPABASE_TABLE": "posts"
+	}
+	/**
    * Custom domain — leave this COMMENTED OUT until the owner explicitly
    * approves the production deploy (see docs/CLOUDFLARE_CUSTOM_DOMAIN.md).
    * Uncommenting it makes `wrangler deploy` create the DNS record for
    * mcp.masterainow.com automatically, which is a production change.
    */
-  // "routes": [{ "pattern": "mcp.masterainow.com", "custom_domain": true }]
+	// "routes": [{ "pattern": "mcp.masterainow.com", "custom_domain": true }]
 }
