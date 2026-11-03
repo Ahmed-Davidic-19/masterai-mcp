@@ -102,6 +102,7 @@
             }
           ]
         },
+"demo_recording_url": "https://www.youtube.com/watch?v=F2mTH71XBNY",
         "commerce": false,
         "commerce_description": "This plugin does not sell products or process payments. It exposes public educational content and has no purchase flow."
       },
