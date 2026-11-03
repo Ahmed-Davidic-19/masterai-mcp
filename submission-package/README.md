@@ -144,10 +144,12 @@ central spine and page rules. It is not derived from OpenAI or ChatGPT marks.
 
 ## Known blockers before submitting
 
-Three items need the owner, not the package (details and fixes in
-[VALIDATION.md](VALIDATION.md#3-unresolved-requirements)):
+Two items need the owner, not the package (details and fixes in
+[VALIDATION.md](VALIDATION.md#3-requirement-status)):
 
-1. `interface.supportURL` - masterainow.com has `/privacy` and `/terms` but no support page.
-2. `review.demo_recording_url` - a reviewer-accessible walkthrough video does not exist yet.
-3. Domain verification - the Worker does not yet serve
+1. `review.demo_recording_url` - a reviewer-accessible walkthrough video does not exist yet.
+2. Domain verification - the Worker does not yet serve
    `/.well-known/openai-apps-challenge` (it currently returns 404).
+
+Resolved: `interface.supportURL` is now `https://masterainow.com/contact` (HTTP 200).
+

@@ -29,7 +29,7 @@ Nothing in this package is copied from it.
 | 11 | `longDescription` <= 4000 chars | `plugin_long_description_*` | 1493 chars, states audience and limitations |
 | 12 | `developerName` <= 80 chars | listing metadata table | `Independent Developer - MasterAI Now` (36) |
 | 13 | `category` from the fixed enum | `plugin_category_unknown` lists 13 allowed titles | `Education & Research` |
-| 14 | Listing URLs must be HTTPS | `plugin_*_url_format` | website/privacy/terms are HTTPS and return 200 |
+| 14 | Listing URLs must be HTTPS | `plugin_*_url_format` | website, privacy, terms and support are HTTPS and return 200 |
 | 15 | Square logo + composer icon | "Icons and logos must be square and at least 48 by 48 pixels", `plugin_logo_path_missing` | both point at `./assets/icon.png` (1024x1024) |
 | 16 | Image formats and size caps | PNG/JPEG/WebP/SVG, <= 5 MiB, <= 4096px | PNG, largest 158 KiB |
 | 17 | Brand colour contrast | `plugin_brand_color_contrast` >= 2:1 vs white; dark variant >= 2:1 vs `#212121` | `#6366F1` = 4.47:1; `#22D3EE` = 8.91:1 |
@@ -67,23 +67,24 @@ Live probes against `https://masterai-mcp.eternalgamedevs.workers.dev`:
 
 Every review test case in `plugin.json` was written against these real responses.
 
-## 3. Unresolved requirements
+## 3. Requirement status
 
-These are real gaps. None of them is worked around with invented data, and none of them is a
-package bug - each needs an action from the owner outside this package.
+§3.1 is resolved. §3.2 and §3.3 are real gaps: neither is worked around with invented data, and
+neither is a package bug - each needs an action from the owner outside this package.
 
-### 3.1 `interface.supportURL` is missing
+### 3.1 `interface.supportURL` - RESOLVED (2026-11-03)
 
 - Rule: "For an attached MCP app that needs public review, all four listing URLs are required:
   `websiteURL`, `supportURL`, `privacyPolicyURL`, and `termsOfServiceURL`" (submission).
-- Verified on masterainow.com: `/privacy` -> 200, `/terms` -> 200, `/cookie-policy` -> 200,
-  `/support` -> 404, `/contact` -> 404. The only support channel on the site is
-  `admin@masterainow.com` (linked from the privacy and terms pages), which is not an HTTPS URL
-  and therefore cannot be used in this field.
-- Fix: publish an HTTPS support page (for example `https://masterainow.com/support`) with the
-  contact address and a short FAQ, then add
-  `"supportURL": "https://masterainow.com/support"` to `interface`, rebuild the ZIP, and re-upload.
-  Do not point this field at `/privacy` or `/terms`; that misrepresents the page.
+- Earlier state: `/privacy` -> 200, `/terms` -> 200, `/cookie-policy` -> 200, `/support` -> 404,
+  `/contact` -> 404. The only support channel was the `admin@masterainow.com` mail address, which
+  is not an HTTPS URL and therefore could not be used in this field.
+- Current state: the support page now exists at `https://masterainow.com/contact`
+  (HTTP 200, `text/html`, no redirect; page title "Contact MasterAI Now | Help & Support").
+- Applied to the manifest: `"supportURL": "https://masterainow.com/contact"` inside
+  `extensions.com.openai.interface`, between `websiteURL` and `privacyPolicyURL` as in the
+  documentation examples. This satisfies `plugin_support_url_format` (HTTPS) and
+  `plugin_support_url_too_long` (34 characters, limit 1024). No other manifest field was changed.
 
 ### 3.2 `review.demo_recording_url` is missing
 
@@ -176,4 +177,6 @@ unzip -q masterai-now-chatgpt-plugin.zip -d /tmp/pkgcheck
 node scripts/validate_package.mjs /tmp/pkgcheck   # exact upload payload
 ```
 
-Current result: **23 checks pass, 2 blocking errors** - both are the owner actions in §3.1 and §3.2.
+Current result: **24 checks pass, 1 blocking error** - the remaining error is the owner action in
+§3.2 (`review.demo_recording_url`). §3.3 (the `/.well-known/openai-apps-challenge` route) is reported
+by the portal, not by this validator, so fix or confirm it before pressing *Submit for review*.
