@@ -1,5 +1,33 @@
 # MasterAI Now — remote MCP server
 
+
+
+# MasterAI Now MCP Server
+
+Learn how AI actually works — by touching it.
+
+MasterAI Now is an interactive AI education platform that teaches machine learning, neural networks, deep learning, transformers, and large language models through practical lessons and simulations.
+
+**Website:** https://masterainow.com
+
+**MCP Endpoint:** https://masterai-mcp.eternalgamedevs.workers.dev/mcp
+
+## Features
+
+- Interactive AI education
+- Machine learning lessons
+- Neural network simulations
+- Transformer architecture
+- Large language model lifecycle
+- Practical AI learning experiences
+
+## Connect
+
+Use our publicly hosted Streamable HTTP MCP server:
+
+https://masterai-mcp.eternalgamedevs.workers.dev/mcp
+
+
 A production-grade, **read-only** [Model Context Protocol](https://modelcontextprotocol.io) server
 that exposes the real educational content of **[masterainow.com](https://masterainow.com)** to ChatGPT
 and any other MCP-capable client.
